@@ -64,10 +64,10 @@
     border:1px solid var(--line);
     box-shadow:0 22px 60px rgba(0,0,0,.45);
   }
-  .wheel-wrap{position:relative;width:100%;max-width:470px;margin:30px auto 10px;aspect-ratio:1/1}
+  .wheel-wrap{position:relative;width:100%;max-width:520px;margin:34px auto 12px;aspect-ratio:1/1}
   #wheel{width:100%;height:100%;display:block;border-radius:50%;
     filter:drop-shadow(0 14px 34px rgba(0,0,0,.55))}
-  .pin{position:absolute;left:50%;top:-7.5%;transform:translateX(-50%);width:8%;height:11%;z-index:4;pointer-events:none;
+  .pin{position:absolute;left:50%;top:-8%;transform:translateX(-50%);width:9.5%;height:13%;z-index:4;pointer-events:none;
     filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
   .pin svg{width:100%;height:100%;display:block}
 
@@ -452,31 +452,36 @@
       ctx.save();
       ctx.translate(c, c);
       ctx.rotate(a0 + slice / 2);
-      ctx.textAlign = "right";
+      ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = textOn(COLORS[i]);
 
+      // 왼쪽 절반은 180° 돌려 글자가 뒤집히지 않게
+      const sa = mod(a0 + slice / 2, TAU);
+      if (sa > Math.PI / 2 && sa < Math.PI * 1.5) ctx.rotate(Math.PI);
+
       const label = (slots[i] && slots[i].trim()) ? slots[i].trim() : "후보 " + (i + 1);
-      let fs = 30;
+      const zone = R - 96;                       // 허브 바깥~림 안쪽
+      let fs = 31;
       let lines = [];
-      for (; fs >= 16; fs -= 2) {
+      for (; fs >= 15; fs -= 1) {
         ctx.font = "800 " + fs + "px -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-        lines = wrapLines(label, R - 132);
+        lines = wrapLines(label, zone - 6);
         if (lines.length <= 3) break;
       }
       if (lines.length > 3) {
         lines = lines.slice(0, 3);
         lines[2] = lines[2].replace(/.$/, "…");
       }
-      const lh = Math.round(fs * 1.22);
+      const lh = Math.round(fs * 1.26);
       const totalH = (lines.length - 1) * lh;
-      const xRight = R - 38;
+      const xMid = 68 + zone / 2;
 
-      ctx.shadowColor = "rgba(0,0,0,.28)";
-      ctx.shadowBlur = 4;
+      ctx.shadowColor = "rgba(0,0,0,.3)";
+      ctx.shadowBlur = 5;
       ctx.shadowOffsetY = 1;
       lines.forEach((ln, k) => {
-        ctx.fillText(ln, xRight, -totalH / 2 + k * lh + 1);
+        ctx.fillText(ln, xMid, -totalH / 2 + k * lh + 1);
       });
       ctx.restore();
     }
@@ -643,7 +648,7 @@
       connText.textContent = "실시간 연결 중…";
     } else {
       connBadge.classList.add("offline");
-      connText.textContent = "실시간 연결 불가 · 단독 모드";
+      connText.textContent = "실시간 연결 불가 · 혼자 돌려보기 가능";
     }
   }
 
