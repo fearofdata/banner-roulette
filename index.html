@@ -340,7 +340,7 @@
   @keyframes floatUp{
     0%{opacity:0;transform:translate(0,0) scale(.55)}
     10%{opacity:1;transform:translate(calc(var(--dx) * .12),-5vh) scale(1.05)}
-    68%{opacity:1;transform:translate(calc(var(--dx) * .68),-42vh) scale(1.18)}
+    78%{opacity:1;transform:translate(calc(var(--dx) * .78),-48vh) scale(1.2)}
     100%{opacity:0;transform:translate(var(--dx),-62vh) scale(1.32)}
   }
   .flash{position:fixed;inset:0;pointer-events:none;z-index:45;background:#fff;opacity:0;animation:flashOut .55s ease-out forwards}
@@ -713,6 +713,14 @@
   /* ------------------------------------------------------------------ */
   let realtimeStarted = false;
 
+  function withRo(name) {
+    const ch = String(name || "").trim().slice(-1);
+    const code = ch.charCodeAt(0);
+    let hasJong = 0;
+    if (code >= 0xac00 && code <= 0xd7a3) hasJong = (code - 0xac00) % 28;
+    return name + (hasJong ? "으로" : "로");
+  }
+
   function saveName(name) {
     try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
     try { sessionStorage.setItem(NAME_KEY, name); } catch (e) {}
@@ -764,7 +772,7 @@
       if (!realtimeStarted) { realtimeStarted = true; initRealtime(); }
       toastMsg(name + " 님, 입장했습니다");
     } else {
-      toastMsg("이름을 " + name + "(으)로 바꿨습니다");
+      toastMsg("이름을 " + withRo(name) + " 바꿨습니다");
     }
     return true;
   }
@@ -1512,10 +1520,10 @@
     el.appendChild(em);
     el.style.left = (6 + Math.random() * 86) + "%";
     el.style.setProperty("--dx", Math.round(Math.random() * 90 - 45) + "px");
-    el.style.setProperty("--dur", (2.3 + Math.random() * 1.1).toFixed(2) + "s");
+    el.style.setProperty("--dur", (3.2 + Math.random() * 1.2).toFixed(2) + "s");
     el.style.animationDelay = (Math.random() * 0.08).toFixed(2) + "s";
     fxLayer.appendChild(el);
-    setTimeout(() => el.remove(), 3800);
+    setTimeout(() => el.remove(), 5200);
   }
 
   function sendReaction(emoji) {
