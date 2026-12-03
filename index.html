@@ -199,6 +199,7 @@
   }
   .sound-btn.on{color:#c9f8de;border-color:rgba(0,195,98,.45);background:rgba(0,195,98,.12)}
   .react-sep{width:1px;height:20px;background:#26334a;margin:0 2px}
+  .react-group{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
   .react-btn{
     width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#151f30;
     font-size:18px;line-height:1;cursor:pointer;transition:transform .08s, background .15s, border-color .15s;
@@ -356,6 +357,7 @@
     .card{padding:13px;border-radius:16px}
     .wheel-wrap{margin-top:2px}
     .react-btn{width:35px;height:35px;font-size:16.5px}
+    .react-group{gap:5px}
     .hist-list{max-height:150px}
   }
 </style>
@@ -386,10 +388,18 @@
       <div class="showtime">
         <button class="sound-btn on" id="soundBtn" type="button" aria-pressed="true">🔊 소리 켜짐</button>
         <span class="react-sep" aria-hidden="true"></span>
-        <button class="react-btn" data-emoji="🔥" type="button" aria-label="불 리액션">🔥</button>
-        <button class="react-btn" data-emoji="👏" type="button" aria-label="박수 리액션">👏</button>
-        <button class="react-btn" data-emoji="😂" type="button" aria-label="웃음 리액션">😂</button>
-        <button class="react-btn" data-emoji="❤️" type="button" aria-label="하트 리액션">❤️</button>
+        <div class="react-group" id="reactGroup">
+          <button class="react-btn" data-emoji="🔥" type="button" aria-label="불 리액션">🔥</button>
+          <button class="react-btn" data-emoji="👏" type="button" aria-label="박수 리액션">👏</button>
+          <button class="react-btn" data-emoji="😂" type="button" aria-label="웃음 리액션">😂</button>
+          <button class="react-btn" data-emoji="❤️" type="button" aria-label="하트 리액션">❤️</button>
+          <button class="react-btn" data-emoji="🖕" type="button" aria-label="뻐큐 리액션">🖕</button>
+          <button class="react-btn" data-emoji="🎉" type="button" aria-label="축하 리액션">🎉</button>
+          <button class="react-btn" data-emoji="😭" type="button" aria-label="엉엉 리액션">😭</button>
+          <button class="react-btn" data-emoji="🤯" type="button" aria-label="멘붕 리액션">🤯</button>
+          <button class="react-btn" data-emoji="👀" type="button" aria-label="눈치 리액션">👀</button>
+          <button class="react-btn" data-emoji="🫶" type="button" aria-label="하트손 리액션">🫶</button>
+        </div>
       </div>
 
       <div class="result" id="resultCard">
@@ -1509,7 +1519,7 @@
   /* 리액션 버블                                                          */
   /* ------------------------------------------------------------------ */
   let lastReactAt = 0;
-  const ALLOWED_EMOJI = ["🔥", "👏", "😂", "❤️"];
+  const ALLOWED_EMOJI = ["🔥", "👏", "😂", "❤️", "🖕", "🎉", "😭", "🤯", "👀", "🫶"];
 
   function spawnBubble(emoji, mine, name) {
     const el = document.createElement("span");
