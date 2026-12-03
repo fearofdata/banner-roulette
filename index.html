@@ -484,7 +484,7 @@
       ctx.shadowOffsetY = 1;
       lines.forEach((ln, k) => {
         const y = -totalH / 2 + k * lh + 1;
-        ctx.fillText(ln, xMid, flipped ? -y : y);
+        ctx.fillText(ln, xMid, y);
       });
       ctx.restore();
     }
