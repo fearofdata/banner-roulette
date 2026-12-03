@@ -339,8 +339,9 @@
   .bubble.mine .bname{border-color:rgba(34,229,138,.55);color:#d7ffe9}
   @keyframes floatUp{
     0%{opacity:0;transform:translate(0,0) scale(.55)}
-    12%{opacity:1;transform:translate(calc(var(--dx) * .15),-6vh) scale(1.05)}
-    100%{opacity:0;transform:translate(var(--dx),-64vh) scale(1.35)}
+    10%{opacity:1;transform:translate(calc(var(--dx) * .12),-5vh) scale(1.05)}
+    68%{opacity:1;transform:translate(calc(var(--dx) * .68),-42vh) scale(1.18)}
+    100%{opacity:0;transform:translate(var(--dx),-62vh) scale(1.32)}
   }
   .flash{position:fixed;inset:0;pointer-events:none;z-index:45;background:#fff;opacity:0;animation:flashOut .55s ease-out forwards}
   @keyframes flashOut{0%{opacity:.42}100%{opacity:0}}
@@ -806,7 +807,7 @@
       const d = document.createElement("span");
       d.className = "rd";
       chip.appendChild(d);
-      chip.appendChild(document.createTextNode(p.name + (p.id === myId ? " (나)" : "")));
+      chip.appendChild(document.createTextNode(p.name + (p.id === myId && p.role !== "host" ? " (나)" : "")));
       rosterList.appendChild(chip);
     });
     rosterTitle.textContent = "현재 관람 중 (" + list.length + "명)";
@@ -1317,7 +1318,7 @@
     if (done.opts.local) {
       stageHint.textContent = "연습 결과입니다. 실제 선정은 진행자가 돌릴 때 반영됩니다.";
     } else {
-      stageHint.textContent = "";
+      updateSideHead();
       if (done.opts.historyAfter) {
         history = done.opts.historyAfter.map((h) => ({ n: h.n, text: h.text, at: h.at || Date.now() }));
         renderHistory();
