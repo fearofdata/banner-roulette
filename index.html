@@ -1034,24 +1034,28 @@
         const flipped = sa > Math.PI / 2 && sa < Math.PI * 1.5;
         if (flipped) ctx.rotate(Math.PI);
 
-        const inner = hubR + 9;
-        const outer = R - 15;
+        const inner = hubR + 14;
+        const outer = R - 14;
         const zone = outer - inner;
         const label = (slots[i] || "").trim() || ("후보 " + (i + 1));
-        const maxLines = n <= 8 ? 3 : 2;
-        let fs = n <= 8 ? 30 : (n <= 12 ? 21 : 17);
-        const minFs = n <= 8 ? 13 : 8;
+        const maxLines = n <= 5 ? 3 : 2;
+        let fs = n <= 5 ? 32 : (n <= 8 ? 26 : (n <= 12 ? 19 : 14));
+        const minFs = n <= 5 ? 16 : (n <= 8 ? 15 : (n <= 12 ? 11 : 9));
         let lines = [];
         for (; fs >= minFs; fs -= 1) {
           ctx.font = "800 " + fs + "px " + FONT;
-          lines = wrapLines(label, zone - 4);
+          lines = wrapLines(label, zone - 8);
           if (lines.length <= maxLines) break;
         }
         if (lines.length > maxLines) {
           lines = lines.slice(0, maxLines);
           lines[maxLines - 1] = lines[maxLines - 1].replace(/.$/, "…");
         }
-        const lh = Math.round(fs * 1.24);
+        // 조각이 좁아지는 안쪽에서도 글자가 옆 칸으로 삐져나오지 않게 줄 높이 제한
+        const maxHalf = Math.max(7, inner * Math.tan(slice / 2) - 3);
+        let lh = Math.round(fs * 1.24);
+        if (lines.length > 1) lh = Math.min(lh, Math.floor((maxHalf * 2) / (lines.length - 1)));
+        lh = Math.max(lh, Math.round(fs * 0.95));
         const totalH = (lines.length - 1) * lh;
         const xMid = flipped ? -(inner + zone / 2) : (inner + zone / 2);
 
