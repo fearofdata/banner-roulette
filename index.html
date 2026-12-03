@@ -237,6 +237,7 @@
         <div class="slot-tools">
           <button class="btn ghost small" id="fillBtn" type="button">공모 문구로 5칸 채우기</button>
           <button class="btn ghost small" id="resetBtn" type="button">기본 5개로</button>
+          <button class="btn ghost small" id="clearBtn" type="button">결과 지우기</button>
         </div>
 
         <div class="pool-head">
@@ -867,7 +868,7 @@
     const now = Date.now();
     let changed = false;
     viewers.forEach((ts, id) => {
-      if (now - ts > 22000) { viewers.delete(id); changed = true; }
+      if (now - ts > 90000) { viewers.delete(id); changed = true; }
     });
     if (mode === "host") {
       if (connected) setConnState("online");
@@ -1043,6 +1044,16 @@
     draw();
     publishState();
     toastMsg("기본 5개로 되돌렸습니다");
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    if (spinning) return;
+    winner = null;
+    angle = 0;
+    draw();
+    showIdle();
+    publish({ type: "reset", slots: slots.slice(), angle: 0 });
+    toastMsg("선정 결과를 지웠습니다");
   });
 
   $("modeToggle").addEventListener("click", () => setMode(mode === "host" ? "viewer" : "host"));
