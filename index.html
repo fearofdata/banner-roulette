@@ -919,6 +919,124 @@
       shimmer.stop(t0 + 1.35);
     } catch (e) {}
   }
+  /* 리액션 이모지별 짧은 효과음 */
+  let lastReactSoundAt = 0;
+  let noiseBuffer = null;
+
+  function getNoiseBuffer(a) {
+    if (noiseBuffer && noiseBuffer.sampleRate === a.sampleRate) return noiseBuffer;
+    const len = Math.max(1, Math.floor(a.sampleRate * 0.3));
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    }
+    noiseBuffer = buf;
+    return buf;
+  }
+
+  function blip(a, start, freq, freqTo, dur, peak, type) {
+    const osc = a.createOscillator();
+    const g = a.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(Math.max(20, freq), start);
+    if (freqTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqTo), start + dur * 0.9);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(peak, start + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0006, start + dur);
+    osc.connect(g);
+    g.connect(a.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  function clap(a, start, peak, freq, dur) {
+    const src = a.createBufferSource();
+    src.buffer = getNoiseBuffer(a);
+    const bp = a.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(freq, start);
+    bp.Q.value = 1.4;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(peak, start + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0004, start + dur);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(a.destination);
+    src.start(start);
+    src.stop(start + dur + 0.02);
+  }
+
+  /* 이모지별 효과음 — 소리 꺼짐 상태면 아무 것도 재생하지 않는다 */
+  function playReactionSound(emoji) {
+    if (!soundOn) return;
+    const now = Date.now();
+    if (now - lastReactSoundAt < 80) return; /* 연타/원격 폭주 완화 */
+    lastReactSoundAt = now;
+    const a = initAudio();
+    if (!a) return;
+    const play = () => {
+      if (!soundOn || a.state !== "running") return;
+      try {
+        const t = a.currentTime + 0.005;
+        switch (emoji) {
+          case "🔥":
+          case "🎉":
+            /* 톡 터지는 팡 + 반짝 상승 */
+            blip(a, t, 520, 1500, 0.11, 0.085, "sine");
+            blip(a, t + 0.035, 1300, 2500, 0.09, 0.035, "triangle");
+            clap(a, t, 0.1, 2600, 0.035);
+            break;
+          case "👏":
+            /* 짝짝 두 번 */
+            clap(a, t, 0.22, 2100, 0.045);
+            clap(a, t + 0.085, 0.18, 1700, 0.04);
+            break;
+          case "😂":
+            /* 통통 튀어오르는 웃음 */
+            blip(a, t, 520, 900, 0.08, 0.07, "triangle");
+            blip(a, t + 0.075, 900, 1350, 0.09, 0.06, "triangle");
+            break;
+          case "❤️":
+          case "🫶":
+            /* 따뜻한 두 음 차임 */
+            blip(a, t, 783.99, 0, 0.3, 0.06, "sine");
+            blip(a, t + 0.11, 1046.5, 0, 0.42, 0.055, "sine");
+            break;
+          case "🖕":
+            /* 낮게 처지는 보잉 */
+            blip(a, t, 200, 78, 0.17, 0.075, "square");
+            blip(a, t + 0.01, 205, 80, 0.16, 0.028, "sawtooth");
+            break;
+          case "😭":
+            /* 와~ 하고 내려가는 슬라이드 */
+            blip(a, t, 820, 300, 0.22, 0.06, "sine");
+            blip(a, t + 0.05, 620, 240, 0.2, 0.03, "triangle");
+            break;
+          case "🤯":
+            /* 낮은 붐 → 톡 */
+            blip(a, t, 115, 48, 0.13, 0.12, "sine");
+            blip(a, t + 0.05, 320, 720, 0.08, 0.05, "triangle");
+            break;
+          case "👀":
+            /* 빠른 블룹 */
+            blip(a, t, 300, 880, 0.09, 0.07, "sine");
+            break;
+          default:
+            blip(a, t, 700, 900, 0.09, 0.05, "sine");
+        }
+      } catch (e) {}
+    };
+    if (a.state === "running") { play(); return; }
+    if (a.state === "suspended") {
+      try {
+        const p = a.resume();
+        if (p && typeof p.then === "function") p.then(play).catch(() => {});
+      } catch (e) {}
+    }
+  }
+
   function renderSoundBtn() {
     soundBtn.classList.toggle("on", soundOn);
     soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐";
@@ -1548,6 +1666,7 @@
     unlockAudio();
     if (!myName) { openGate({}); toastMsg("이름을 먼저 입력해 주세요"); return; }
     spawnBubble(emoji, true, myName);
+    playReactionSound(emoji);
     if (client && connected) {
       try {
         client.publish(REACT_TOPIC, JSON.stringify({ v: 1, type: "react", emoji: emoji, name: myName, from: myId, ts: now }), { qos: 0, retain: false });
@@ -1694,6 +1813,7 @@
         if (ALLOWED_EMOJI.indexOf(r.emoji) < 0) return;
         if (Date.now() - (r.ts || 0) > 15000) return;
         spawnBubble(r.emoji, false, String(r.name || "관람자").slice(0, 20));
+        playReactionSound(r.emoji);
       } catch (e) {}
       return;
     }
