@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>리뷰 대시보드 띠배너 선정 룰렛</title>
+<meta name="description" content="잡플래닛 리뷰 대시보드 띠배너 문구를 5칸 룰렛으로 정하는 실시간 관람 페이지" />
+<meta property="og:title" content="리뷰 대시보드 띠배너 선정 룰렛" />
+<meta property="og:description" content="진행자가 요이땅!을 누르면 관람 화면도 같이 돌아갑니다." />
+<style>
+  :root{
+    --bg:#080b11;
+    --card:#141b29;
+    --card2:#101623;
+    --line:#243149;
+    --text:#eef2f8;
+    --muted:#94a1b9;
+    --green:#00c362;
+    --green-light:#22e58a;
+    --red:#ff3b30;
+    --gold:#ffc53d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",sans-serif;
+    background:radial-gradient(1200px 620px at 50% -12%, #1c2b4a 0%, #0b111c 52%, #080b11 100%);
+    background-attachment:fixed;
+    color:var(--text);
+    min-height:100vh;
+    padding:16px 14px calc(30px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  header{text-align:center;margin:6px 0 16px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;color:#7d8aa4;font-weight:800}
+  h1{font-size:clamp(19px,4.8vw,27px);margin:7px 0 6px;letter-spacing:-.02em;font-weight:800}
+  .sub{margin:0 auto;max-width:520px;color:var(--muted);font-size:clamp(12px,3.2vw,13.5px)}
+  .badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:11px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+    font-size:12px;font-weight:700;background:#161f30;border:1px solid var(--line);color:#c7d2e5;
+    white-space:nowrap;
+  }
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:#8a97ad;flex:0 0 auto}
+  .badge.online{color:#c9f8de;border-color:rgba(0,195,98,.45);background:rgba(0,195,98,.12)}
+  .badge.online .dot{background:var(--green-light);box-shadow:0 0 0 3px rgba(0,195,98,.2);animation:pulse 2s infinite}
+  .badge.waiting .dot{background:var(--gold);box-shadow:0 0 0 3px rgba(255,197,61,.18);animation:pulse 2s infinite}
+  .badge.offline{color:#f4c9c6;border-color:rgba(255,59,48,.4);background:rgba(255,59,48,.1)}
+  .badge.offline .dot{background:#ff6b61}
+  .badge.mode{background:#1b2436;color:#a9b7cf}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:14px}
+  @media (min-width:900px){
+    .layout{grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);align-items:start}
+  }
+
+  .stage{
+    position:relative;padding:16px 16px 18px;border-radius:22px;
+    background:linear-gradient(180deg,#141c2b,#101623);
+    border:1px solid var(--line);
+    box-shadow:0 22px 60px rgba(0,0,0,.45);
+  }
+  .wheel-wrap{position:relative;width:100%;max-width:470px;margin:30px auto 10px;aspect-ratio:1/1}
+  #wheel{width:100%;height:100%;display:block;border-radius:50%;
+    filter:drop-shadow(0 14px 34px rgba(0,0,0,.55))}
+  .pin{position:absolute;left:50%;top:-7.5%;transform:translateX(-50%);width:8%;height:11%;z-index:4;pointer-events:none;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+  .pin svg{width:100%;height:100%;display:block}
+
+  .result{
+    margin:12px 0 14px;padding:13px 15px;border-radius:16px;min-height:84px;
+    background:linear-gradient(135deg,rgba(0,195,98,.16),rgba(0,195,98,.04));
+    border:1px solid rgba(0,195,98,.35);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;
+    transition:box-shadow .3s, border-color .3s, background .3s;
+  }
+  .result.win{
+    border-color:rgba(34,229,138,.75);
+    background:linear-gradient(135deg,rgba(0,195,98,.28),rgba(0,195,98,.06));
+    box-shadow:0 0 0 1px rgba(34,229,138,.25),0 10px 40px rgba(0,195,98,.25);
+    animation:winpop .6s ease-out;
+  }
+  @keyframes winpop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+  .result-label{font-size:11px;letter-spacing:.12em;color:#6fe0a5;font-weight:800}
+  .result-text{font-size:clamp(15px,4.1vw,21px);font-weight:800;line-height:1.38;word-break:keep-all;color:#f4fff9}
+  .result-text.dim{color:#93a1b8;font-weight:600;font-size:clamp(13px,3.6vw,15px)}
+  .result-copy{
+    margin-top:3px;border:0;background:rgba(255,255,255,.08);color:#bfe9d3;
+    font-family:inherit;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;
+  }
+  .result-copy:hover{background:rgba(255,255,255,.14)}
+
+  .btn{
+    appearance:none;border:0;border-radius:15px;font-family:inherit;font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .07s ease, filter .2s ease, opacity .2s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.primary{
+    width:100%;padding:17px;font-size:17px;color:#03170d;letter-spacing:-.01em;
+    background:linear-gradient(180deg,#2bf193,#00c362);
+    box-shadow:0 12px 28px rgba(0,195,98,.34), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .btn.primary:disabled{opacity:.5;cursor:default;box-shadow:none}
+  .btn.ghost{
+    padding:11px 14px;font-size:13px;background:#1a2334;color:#cfd9ea;border:1px solid var(--line);
+  }
+  .btn.ghost:hover{border-color:#3a4a68}
+  .btn.small{padding:8px 12px;font-size:12px;border-radius:10px}
+  .stage-actions{display:flex;flex-direction:column;gap:8px}
+  .hint{margin:9px 0 0;text-align:center;font-size:12px;color:#7f8ca4;min-height:17px}
+
+  .card{
+    background:linear-gradient(180deg,#141b29,#101623);
+    border:1px solid var(--line);border-radius:20px;padding:15px;
+    box-shadow:0 18px 44px rgba(0,0,0,.3);
+  }
+  .side-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:11px}
+  .side-head h2{margin:0;font-size:14px;font-weight:800;letter-spacing:-.01em}
+  .side-head span{font-size:11px;color:#7f8ca4;font-weight:600}
+
+  .slots{display:flex;flex-direction:column;gap:7px}
+  .slot-row{display:flex;align-items:center;gap:8px;padding:3px;border-radius:12px;transition:background .2s, box-shadow .2s}
+  .slot-row.active{background:rgba(0,195,98,.1);box-shadow:inset 0 0 0 1px rgba(0,195,98,.45)}
+  .slot-dot{
+    width:23px;height:23px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .slot-input{
+    flex:1;min-width:0;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1320;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;
+  }
+  .slot-input:focus{outline:none;border-color:rgba(0,195,98,.6);box-shadow:0 0 0 3px rgba(0,195,98,.12)}
+  .slot-input[readonly]{background:#111827;color:#cdd8ea}
+  .slot-row.viewer .slot-dot{opacity:.95}
+
+  .pool-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 0 8px}
+  .pool-head b{font-size:12px;font-weight:800;color:#c7d2e5}
+  .pool-head span{font-size:10.5px;color:#7f8ca4}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;max-height:250px;overflow-y:auto;padding-right:2px}
+  .chips::-webkit-scrollbar{width:6px}
+  .chips::-webkit-scrollbar-thumb{background:#2a3a55;border-radius:99px}
+  .chip{
+    padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:#0f1622;color:#d3dcec;
+    font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;line-height:1.3;
+    transition:border-color .15s, background .15s;
+  }
+  .chip:hover{border-color:rgba(0,195,98,.6);background:rgba(0,195,98,.08)}
+  .chip .who{color:#6f7d96;font-weight:600;font-size:10px;margin-left:4px}
+  .slot-tools{display:flex;gap:6px;margin-top:9px}
+
+  .share{margin-top:14px;padding:12px;border-radius:13px;background:#0d1320;border:1px dashed #2c3b57}
+  .share-title{font-size:11px;font-weight:800;color:#8ea0bd;letter-spacing:.04em;margin-bottom:7px}
+  .share-row{display:flex;align-items:center;gap:7px;margin-top:6px}
+  .share-label{font-size:10.5px;color:#7f8ca4;width:70px;flex:0 0 auto}
+  .share-url{
+    flex:1;min-width:0;font-size:11px;color:#a9d9bf;background:#0a1622;border:1px solid #1f2c42;
+    border-radius:8px;padding:7px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .mode-foot{margin-top:14px;text-align:center}
+  .link-btn{
+    background:none;border:0;color:#7f8ca4;font-family:inherit;font-size:11.5px;font-weight:600;
+    text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px;
+  }
+  .link-btn:hover{color:#c7d2e5}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:#e9fbf2;color:#06301c;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:20;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  footer{margin-top:18px;text-align:center;color:#5f6c84;font-size:10.5px;line-height:1.6}
+
+  body[data-mode="viewer"] .host-only{display:none !important}
+  body[data-mode="host"] .viewer-only{display:none !important}
+
+  @media (max-width:420px){
+    .stage{padding:13px 12px 15px;border-radius:18px}
+    .card{padding:13px;border-radius:16px}
+    .wheel-wrap{margin-top:26px}
+  }
+</style>
+</head>
+<body data-mode="viewer">
+<div class="wrap">
+  <header>
+    <div class="eyebrow">JOBPLANET · REVIEW DASHBOARD</div>
+    <h1>리뷰 대시보드 띠배너 선정 룰렛</h1>
+    <p class="sub" id="subText">진행자가 요이땅!을 누르면, 이 화면도 똑같이 돌아갑니다.</p>
+    <div class="badges">
+      <span class="badge" id="connBadge"><span class="dot"></span><span id="connText">실시간 연결 중…</span></span>
+      <span class="badge mode" id="modeBadge">관람 모드</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="wheel-wrap">
+        <div class="pin" aria-hidden="true">
+          <svg viewBox="0 0 40 52" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 50 L2.5 14 Q20 0 37.5 14 Z" fill="#ff3b30" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"/>
+            <circle cx="20" cy="15" r="4.6" fill="#ffffff"/>
+          </svg>
+        </div>
+        <canvas id="wheel" width="760" height="760" role="img" aria-label="띠배너 문구 5칸 룰렛"></canvas>
+      </div>
+
+      <div class="result" id="resultCard">
+        <div class="result-label" id="resultLabel">선정 결과</div>
+        <div class="result-text dim" id="resultText">아직 돌리지 않았습니다</div>
+        <button class="result-copy" id="copyBtn" type="button" hidden>문구 복사</button>
+      </div>
+
+      <div class="stage-actions">
+        <button class="btn primary host-only" id="spinBtn" type="button">요이땅! 룰렛 돌리기</button>
+        <button class="btn ghost viewer-only" id="localSpinBtn" type="button">나도 혼자 돌려보기</button>
+      </div>
+      <p class="hint" id="stageHint"></p>
+    </section>
+
+    <aside class="card">
+      <div class="side-head">
+        <h2>룰렛 후보 5개</h2>
+        <span id="sideNote">실시간 동기화 중</span>
+      </div>
+      <div class="slots" id="slotList"></div>
+
+      <div class="host-only">
+        <div class="slot-tools">
+          <button class="btn ghost small" id="fillBtn" type="button">공모 문구로 5칸 채우기</button>
+          <button class="btn ghost small" id="resetBtn" type="button">기본 5개로</button>
+        </div>
+
+        <div class="pool-head">
+          <b>팀 슬랙 공모 문구</b>
+          <span>칸을 고른 뒤 문구를 누르면 들어갑니다</span>
+        </div>
+        <div class="chips" id="poolChips"></div>
+
+        <div class="share">
+          <div class="share-title">링크 공유</div>
+          <div class="share-row">
+            <span class="share-label">팀원 관람용</span>
+            <span class="share-url" id="viewUrl">-</span>
+            <button class="btn ghost small" id="copyViewBtn" type="button">복사</button>
+          </div>
+          <div class="share-row">
+            <span class="share-label">진행자용</span>
+            <span class="share-url" id="hostUrl">-</span>
+            <button class="btn ghost small" id="copyHostBtn" type="button">복사</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-foot">
+        <button class="link-btn" id="modeToggle" type="button">진행자 모드로 전환</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    실시간 연결은 MQTT(EMQX 공개 브로커)로 이뤄집니다. 방화벽에서 막히면 단독 모드로도 룰렛은 정상 작동합니다.
+  </footer>
+</div>
+
+<div class="toast" id="toast">복사했습니다</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ */
+  /* 설정                                                                */
+  /* ------------------------------------------------------------------ */
+  const BROKER = "wss://broker.emqx.io:8084/mqtt";
+  const TOPIC = "jobplanet/banner-roulette/20261203-live";
+  const PRESENCE_TOPIC = TOPIC + "/presence";
+  const SPIN_MS = 3800;
+  const TAU = Math.PI * 2;
+  const COLORS = ["#ff5a5f", "#ffb020", "#22c55e", "#3b82f6", "#a855f7"];
+
+  const DEFAULT_SLOTS = [
+    "검색과 로그인 없이 구경하는 실시간 리뷰 지도",
+    "남의 회사 구경이 제일 재밌다, 실시간 리뷰 지도",
+    "지금 이 시각, 전국에서 가장 뜨거운 기업 리뷰 지도",
+    "지금 이 순간, 직장인들이 들려주는 회사 이야기",
+    "가입 절차 없는 리뷰 맵 보러가기"
+  ];
+
+  const POOL = [
+    { text: "검색과 로그인 없이 구경하는 실시간 리뷰 지도", who: "추천 1순위" },
+    { text: "남의 회사 구경이 제일 재밌다, 실시간 리뷰 지도", who: "추천 2순위" },
+    { text: "지금 이 시각, 전국에서 가장 뜨거운 기업 리뷰 지도", who: "추천 3순위" },
+    { text: "지금 이 시각, 전국에서 가장 뜨거운 기업 리뷰", who: "강종구" },
+    { text: "지금 이 순간, 직장인들이 들려주는 회사 이야기", who: "진수지" },
+    { text: "오늘은 어떤 회사에, 어떤 리뷰가 올라왔을까?", who: "진수지" },
+    { text: "지금 누군가는, 어떤 회사 이야기를 남기고 있을까요?", who: "진수지" },
+    { text: "남의 회사 구경이 제일 재밌다", who: "김세희" },
+    { text: "기업 리뷰, 이렇게 보는 건 처음일걸요?", who: "김세희" },
+    { text: "세상은 넓고, 회사는 많다", who: "김세희" },
+    { text: "지도에 펼쳐진 직장인들의 속마음", who: "김세희" },
+    { text: "우리 동네 꿀직장은 어디 있을까?", who: "윤성원" },
+    { text: "잡플래닛 리뷰를 즐기는 새로운 방법", who: "윤성원" },
+    { text: "가입 절차 없는 리뷰 맵 보러가기", who: "윤성원" },
+    { text: "같은 동네, 다른 직장생활", who: "윤성원" },
+    { text: "요즘 남들은 어떤 회사에 다닐까?", who: "공모" },
+    { text: "검색창 없이 구경하는 다른 회사", who: "공모" },
+    { text: "검색/로그인 없이 보는 리뷰맵", who: "공모" },
+    { text: "잡플래닛 리뷰, 한 눈에 보기", who: "공모" },
+    { text: "읽기만 하던 기업리뷰, 이제는 한눈에", who: "공모" },
+    { text: "회사에서 회사 구경하기", who: "공모" },
+    { text: "우리 회사가 개꿀이었을지도?", who: "공모" },
+    { text: "오늘도 마음속으로 이직 완료!", who: "공모" },
+    { text: "이직할 생각은 없었는데요, 있었습니다.", who: "공모" },
+    { text: "대한민국 회사를 한눈에 살펴볼 수 있도록", who: "공모" },
+    { text: "우리 회사만 이런 거 아니죠?", who: "공모" },
+    { text: "세상은 넓고, xx한 회사는 많다", who: "공모" }
+  ];
+
+  /* ------------------------------------------------------------------ */
+  /* 상태                                                                */
+  /* ------------------------------------------------------------------ */
+  const params = new URLSearchParams(location.search);
+  let mode = params.get("host") === "1" ? "host" : "viewer";
+  let slots = DEFAULT_SLOTS.slice();
+  let angle = 0;
+  let spinning = false;
+  let activeSlot = 0;
+  let winner = null;          // { idx, text, at, local }
+  let lastRoomSpin = 0;
+  let viewerSeenSpin = false;
+
+  const myId = "br-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+  const roomId = "20261203-live";
+
+  /* ------------------------------------------------------------------ */
+  /* DOM                                                                 */
+  /* ------------------------------------------------------------------ */
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("wheel");
+  const ctx = canvas.getContext("2d");
+  const slotListEl = $("slotList");
+  const poolEl = $("poolChips");
+  const spinBtn = $("spinBtn");
+  const localSpinBtn = $("localSpinBtn");
+  const resultCard = $("resultCard");
+  const resultLabel = $("resultLabel");
+  const resultText = $("resultText");
+  const copyBtn = $("copyBtn");
+  const stageHint = $("stageHint");
+  const connBadge = $("connBadge");
+  const connText = $("connText");
+  const modeBadge = $("modeBadge");
+  const sideNote = $("sideNote");
+  const subText = $("subText");
+  const toast = $("toast");
+
+  /* ------------------------------------------------------------------ */
+  /* 유틸                                                                */
+  /* ------------------------------------------------------------------ */
+  const mod = (a, m) => ((a % m) + m) % m;
+
+  function textOn(hex) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return lum > 0.6 ? "#241708" : "#ffffff";
+  }
+
+  function toastMsg(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastMsg._t);
+    toastMsg._t = setTimeout(() => toast.classList.remove("show"), 1600);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e2) {
+        return false;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 휠 그리기                                                            */
+  /* ------------------------------------------------------------------ */
+  function wrapLines(text, maxWidth) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (!line || ctx.measureText(test).width <= maxWidth) {
+        line = test;
+      } else {
+        lines.push(line);
+        line = w;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function draw() {
+    const S = canvas.width;
+    const c = S / 2;
+    const R = c - 18;
+    const slice = TAU / 5;
+
+    ctx.clearRect(0, 0, S, S);
+
+    // 바깥 링
+    ctx.beginPath();
+    ctx.arc(c, c, R + 9, 0, TAU);
+    ctx.fillStyle = "#0b111c";
+    ctx.fill();
+
+    for (let i = 0; i < 5; i++) {
+      const a0 = angle + i * slice - Math.PI / 2;
+
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, R, a0, a0 + slice);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i];
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(255,255,255,.94)";
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(a0 + slice / 2);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = textOn(COLORS[i]);
+
+      const label = (slots[i] && slots[i].trim()) ? slots[i].trim() : "후보 " + (i + 1);
+      let fs = 30;
+      let lines = [];
+      for (; fs >= 16; fs -= 2) {
+        ctx.font = "800 " + fs + "px -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        lines = wrapLines(label, R - 132);
+        if (lines.length <= 3) break;
+      }
+      if (lines.length > 3) {
+        lines = lines.slice(0, 3);
+        lines[2] = lines[2].replace(/.$/, "…");
+      }
+      const lh = Math.round(fs * 1.22);
+      const totalH = (lines.length - 1) * lh;
+      const xRight = R - 38;
+
+      ctx.shadowColor = "rgba(0,0,0,.28)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+      lines.forEach((ln, k) => {
+        ctx.fillText(ln, xRight, -totalH / 2 + k * lh + 1);
+      });
+      ctx.restore();
+    }
+
+    // 가운데 허브
+    ctx.beginPath();
+    ctx.arc(c, c, 62, 0, TAU);
+    ctx.fillStyle = "#0d1522";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(c, c, 52, 0, TAU);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(0,195,98,.65)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 22px -apple-system, 'Apple SD Gothic Neo', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PICK", c, c + 1);
+  }
+
+  function winnerAt(a) {
+    const slice = TAU / 5;
+    return Math.floor(mod(-a, TAU) / slice) % 5;
+  }
+
+  function targetFor(startAngle, idx) {
+    const slice = TAU / 5;
+    const turns = 5 + Math.floor(Math.random() * 3);      // 5~7바퀴
+    const jitter = (Math.random() - 0.5) * slice * 0.5;   // 칸 안쪽 랜덤
+    const want = mod(-((idx + 0.5) * slice + jitter), TAU);
+    let target = startAngle + turns * TAU;
+    let adj = want - mod(target, TAU);
+    if (adj < 0) adj += TAU;
+    return target + adj;
+  }
+
+  const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+
+  /* ------------------------------------------------------------------ */
+  /* 결과 표시                                                            */
+  /* ------------------------------------------------------------------ */
+  function showWinner(idx, text, opts) {
+    opts = opts || {};
+    winner = { idx: idx, text: text, at: Date.now(), local: !!opts.local };
+    resultCard.classList.remove("win");
+    // 리플로우 후 애니메이션 재생
+    void resultCard.offsetWidth;
+    resultCard.classList.add("win");
+    resultLabel.textContent = opts.local ? "혼자 연습 결과" : (opts.stale ? "최근 선정 문구" : "최종 선정 문구");
+    resultText.classList.remove("dim");
+    resultText.textContent = text || ("후보 " + (idx + 1));
+    copyBtn.hidden = false;
+    copyBtn.textContent = opts.local ? "연습 문구 복사" : "문구 복사";
+  }
+
+  function showIdle() {
+    winner = null;
+    resultCard.classList.remove("win");
+    resultLabel.textContent = mode === "host" ? "선정 결과" : "선정 결과";
+    resultText.classList.add("dim");
+    resultText.textContent = mode === "host" ? "요이땅! 을 눌러 룰렛을 돌려보세요" : "진행자가 돌리면 이 화면도 같이 돌아갑니다";
+    copyBtn.hidden = true;
+  }
+
+  function setBusy(busy) {
+    spinning = busy;
+    spinBtn.disabled = busy || mode !== "host";
+    localSpinBtn.disabled = busy;
+    spinBtn.textContent = busy ? "룰렛이 도는 중…" : "요이땅! 룰렛 돌리기";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 스핀                                                                 */
+  /* ------------------------------------------------------------------ */
+  function runSpin(fromAngle, targetAngle, startWall, duration, idx, text, opts) {
+    opts = opts || {};
+    setBusy(true);
+    resultCard.classList.remove("win");
+    resultLabel.textContent = opts.local ? "혼자 연습 중…" : "룰렛 회전 중…";
+    resultText.classList.add("dim");
+    resultText.textContent = "두구두구두구…";
+    copyBtn.hidden = true;
+
+    function frame() {
+      const t = Math.min(1, (Date.now() - startWall) / duration);
+      angle = fromAngle + (targetAngle - fromAngle) * easeOutQuart(t);
+      draw();
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        angle = targetAngle;
+        draw();
+        setBusy(false);
+        showWinner(idx, text, opts);
+        stageHint.textContent = opts.local
+          ? "연습 결과입니다. 실제 선정은 진행자가 돌릴 때 반영됩니다."
+          : "";
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function hostSpin() {
+    if (spinning || mode !== "host") return;
+    const idx = Math.floor(Math.random() * 5);
+    const from = angle;
+    const target = targetFor(from, idx);
+    const ts = Date.now();
+    const text = (slots[idx] && slots[idx].trim()) ? slots[idx].trim() : "후보 " + (idx + 1);
+
+    publish({
+      type: "spin",
+      spinId: myId + "-" + ts,
+      slots: slots.slice(),
+      startAngle: from,
+      targetAngle: target,
+      duration: SPIN_MS,
+      winnerIdx: idx,
+      winnerText: text,
+      ts: ts
+    });
+
+    runSpin(from, target, ts, SPIN_MS, idx, text, { local: false });
+  }
+
+  function localSpin() {
+    if (spinning) return;
+    const idx = Math.floor(Math.random() * 5);
+    const from = angle;
+    const target = targetFor(from, idx);
+    const text = (slots[idx] && slots[idx].trim()) ? slots[idx].trim() : "후보 " + (idx + 1);
+    runSpin(from, target, Date.now(), SPIN_MS, idx, text, { local: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* MQTT                                                                */
+  /* ------------------------------------------------------------------ */
+  let client = null;
+  let connected = false;
+  let everConnected = false;
+  let mqttFailed = false;
+  const viewers = new Map();   // id -> lastSeen (진행자만 사용)
+
+  function setConnState(state) {
+    connBadge.classList.remove("online", "offline", "waiting");
+    if (state === "online") {
+      connBadge.classList.add("online");
+      if (mode === "host") {
+        const n = viewers.size;
+        connText.textContent = "실시간 관람 연결됨 · 관람자 " + n + "명";
+      } else {
+        connBadge.classList.add(viewerSeenSpin ? "online" : "waiting");
+        connText.textContent = viewerSeenSpin
+          ? "실시간 관람 연결됨 · 진행자 신호 수신"
+          : "실시간 관람 연결됨 · 진행자 대기 중";
+      }
+    } else if (state === "connecting") {
+      connText.textContent = "실시간 연결 중…";
+    } else {
+      connBadge.classList.add("offline");
+      connText.textContent = "실시간 연결 불가 · 단독 모드";
+    }
+  }
+
+  function publish(obj) {
+    if (!client || !connected) return;
+    obj.v = 1;
+    obj.from = myId;
+    if (!obj.ts) obj.ts = Date.now();
+    try {
+      client.publish(TOPIC, JSON.stringify(obj), { qos: 0, retain: true });
+    } catch (e) { /* 단독 모드로 계속 */ }
+  }
+
+  function publishState() {
+    publish({
+      type: "state",
+      slots: slots.slice(),
+      angle: angle,
+      winnerIdx: winner ? winner.idx : null,
+      winnerText: winner ? winner.text : null,
+      winnerAt: winner ? winner.at : null
+    });
+  }
+
+  let slotsPublishTimer = null;
+  function publishSlotsSoon() {
+    clearTimeout(slotsPublishTimer);
+    slotsPublishTimer = setTimeout(publishState, 280);
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("load failed: " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureMqttLib() {
+    if (window.mqtt && window.mqtt.connect) return true;
+    const sources = [
+      "https://unpkg.com/mqtt/dist/mqtt.min.js",
+      "https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"
+    ];
+    for (const src of sources) {
+      try {
+        await loadScript(src);
+        if (window.mqtt && window.mqtt.connect) return true;
+      } catch (e) { /* 다음 CDN 시도 */ }
+    }
+    return false;
+  }
+
+  function applySlots(next, opts) {
+    opts = opts || {};
+    if (!Array.isArray(next) || next.length !== 5) return;
+    const changed = next.some((v, i) => v !== slots[i]);
+    if (!changed) return;
+    slots = next.map((v) => String(v == null ? "" : v).slice(0, 80));
+    localStorage.setItem("br_slots", JSON.stringify(slots));
+    renderSlots();
+    draw();
+    if (mode === "host" && !opts.remote) { /* 로컬 편집 */ }
+  }
+
+  function handleMessage(topic, payloadBuf) {
+    if (topic === PRESENCE_TOPIC) {
+      if (mode !== "host") return;
+      try {
+        const p = JSON.parse(payloadBuf.toString());
+        if (p && p.id && p.role === "viewer") {
+          viewers.set(p.id, Date.now());
+          setConnState(connected ? "online" : "connecting");
+        }
+      } catch (e) {}
+      return;
+    }
+    if (topic !== TOPIC) return;
+
+    let msg;
+    try {
+      msg = JSON.parse(payloadBuf.toString());
+    } catch (e) { return; }
+    if (!msg || msg.v !== 1) return;
+
+    const age = Date.now() - (msg.ts || 0);
+
+    if (msg.type === "spin") {
+      if (!Array.isArray(msg.slots)) return;
+      applySlots(msg.slots, { remote: true });
+      if (msg.from === myId) return;              // 내가 보낸 메시지
+      if (mode === "host" && spinning) return;     // 이미 돌고 있음
+
+      viewerSeenSpin = true;
+      if (mode === "viewer") setConnState("online");
+
+      if (spinning) return;                        // 관람자 로컬 연습 중이면 무시
+
+      if (age < SPIN_MS + 2500 && typeof msg.startAngle === "number" && typeof msg.targetAngle === "number") {
+        // 진행자와 같은 시각(ts)을 기준으로 계산하므로 늦게 붙어도 같은 지점에서 함께 돈다
+        runSpin(msg.startAngle, msg.targetAngle, msg.ts, msg.duration || SPIN_MS, msg.winnerIdx, msg.winnerText, {});
+      } else {
+        // 늦게 접속: 결과만 바로 표시
+        if (typeof msg.targetAngle === "number") { angle = msg.targetAngle; draw(); }
+        if (typeof msg.winnerIdx === "number") {
+          showWinner(msg.winnerIdx, msg.winnerText, { stale: true });
+        }
+      }
+      return;
+    }
+
+    if (msg.type === "state") {
+      if (mode === "host") return;              // 진행자가 방의 기준
+      if (Array.isArray(msg.slots)) applySlots(msg.slots, { remote: true });
+      if (spinning) return;
+      if (typeof msg.angle === "number") {
+        angle = msg.angle;
+        draw();
+      }
+      if (msg.winnerText && mode === "viewer" && !winner) {
+        showWinner(msg.winnerIdx, msg.winnerText, { stale: true });
+      }
+      return;
+    }
+
+    if (msg.type === "slots") {
+      if (mode === "host") return;
+      if (Array.isArray(msg.slots)) applySlots(msg.slots, { remote: true });
+      return;
+    }
+
+    if (msg.type === "reset") {
+      if (Array.isArray(msg.slots)) applySlots(msg.slots, { remote: true });
+      if (typeof msg.angle === "number") { angle = msg.angle; draw(); }
+      if (mode === "viewer") showIdle();
+      return;
+    }
+  }
+
+  async function initRealtime() {
+    setConnState("connecting");
+    const ok = await ensureMqttLib();
+    if (!ok) {
+      mqttFailed = true;
+      setConnState("offline");
+      return;
+    }
+
+    try {
+      client = window.mqtt.connect(BROKER, {
+        clientId: "br_" + (mode === "host" ? "host" : "view") + "_" + myId.replace(/[^a-zA-Z0-9]/g, ""),
+        clean: true,
+        keepalive: 30,
+        connectTimeout: 8000,
+        reconnectPeriod: 4000,
+        protocolVersion: 4
+      });
+    } catch (e) {
+      mqttFailed = true;
+      setConnState("offline");
+      return;
+    }
+
+    client.on("connect", () => {
+      connected = true;
+      everConnected = true;
+      mqttFailed = false;
+      setConnState("online");
+      client.subscribe([TOPIC, PRESENCE_TOPIC], { qos: 0 }, () => {});
+      if (mode === "host") {
+        publishState();
+      } else {
+        publishPresence();
+      }
+    });
+
+    client.on("message", (topic, payload) => handleMessage(topic, payload));
+
+    client.on("close", () => {
+      connected = false;
+      if (everConnected) setConnState("offline");
+    });
+
+    client.on("offline", () => {
+      connected = false;
+      setConnState("offline");
+    });
+
+    client.on("error", () => {
+      if (!everConnected) {
+        mqttFailed = true;
+        setConnState("offline");
+      }
+    });
+
+    // 8초 안에 붙지 않으면 단독 모드로 안내 (백그라운드 재시도는 계속)
+    setTimeout(() => {
+      if (!connected) setConnState("offline");
+    }, 8500);
+  }
+
+  function publishPresence() {
+    if (!client || !connected || mode !== "viewer") return;
+    try {
+      client.publish(PRESENCE_TOPIC, JSON.stringify({ id: myId, role: "viewer", t: Date.now() }), { qos: 0, retain: false });
+    } catch (e) {}
+  }
+
+  // 진행자: 관람자 수 정리 + 관람자: 하트비트
+  setInterval(() => {
+    const now = Date.now();
+    let changed = false;
+    viewers.forEach((ts, id) => {
+      if (now - ts > 22000) { viewers.delete(id); changed = true; }
+    });
+    if (mode === "host") {
+      if (connected) setConnState("online");
+      else if (!everConnected) setConnState(mqttFailed ? "offline" : "connecting");
+    } else if (connected) {
+      publishPresence();
+      setConnState("online");
+    }
+  }, 6000);
+
+  /* ------------------------------------------------------------------ */
+  /* UI 렌더                                                              */
+  /* ------------------------------------------------------------------ */
+  function renderSlots() {
+    slotListEl.innerHTML = "";
+    slots.forEach((val, idx) => {
+      const row = document.createElement("div");
+      row.className = "slot-row" + (mode === "host" ? "" : " viewer") + (mode === "host" && idx === activeSlot ? " active" : "");
+
+      const dot = document.createElement("span");
+      dot.className = "slot-dot";
+      dot.style.background = COLORS[idx];
+      dot.style.color = textOn(COLORS[idx]);
+      dot.textContent = String(idx + 1);
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "slot-input";
+      inp.value = val;
+      inp.maxLength = 80;
+      inp.setAttribute("placeholder", "후보 " + (idx + 1));
+      if (mode !== "host") {
+        inp.readOnly = true;
+        inp.setAttribute("aria-label", (idx + 1) + "번 후보 문구");
+      } else {
+        inp.addEventListener("focus", () => {
+          activeSlot = idx;
+          markActive();
+        });
+        inp.addEventListener("input", () => {
+          slots[idx] = inp.value;
+          localStorage.setItem("br_slots", JSON.stringify(slots));
+          draw();
+          publishSlotsSoon();
+        });
+      }
+
+      row.appendChild(dot);
+      row.appendChild(inp);
+
+      if (mode === "host") {
+        row.addEventListener("click", (e) => {
+          if (e.target !== inp) {
+            activeSlot = idx;
+            markActive();
+            inp.focus();
+          }
+        });
+      }
+      slotListEl.appendChild(row);
+    });
+  }
+
+  function markActive() {
+    Array.from(slotListEl.children).forEach((row, i) => {
+      row.classList.toggle("active", mode === "host" && i === activeSlot);
+    });
+  }
+
+  function renderPool() {
+    poolEl.innerHTML = "";
+    POOL.forEach((item) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.innerHTML = "";
+      b.appendChild(document.createTextNode(item.text));
+      const who = document.createElement("span");
+      who.className = "who";
+      who.textContent = item.who;
+      b.appendChild(who);
+      b.addEventListener("click", () => {
+        if (spinning) return;
+        slots[activeSlot] = item.text;
+        localStorage.setItem("br_slots", JSON.stringify(slots));
+        activeSlot = (activeSlot + 1) % 5;
+        renderSlots();
+        draw();
+        publishState();
+        toastMsg((activeSlot === 0 ? 5 : activeSlot) + "번 칸에 넣었습니다");
+      });
+      poolEl.appendChild(b);
+    });
+  }
+
+  function renderMode() {
+    document.body.dataset.mode = mode;
+    modeBadge.textContent = mode === "host" ? "진행자 모드" : "관람 모드";
+    sideNote.textContent = mode === "host" ? "진행자만 수정 가능" : "실시간 동기화 중";
+    subText.textContent = mode === "host"
+      ? "후보를 고치고 요이땅!을 누르면, 접속한 팀원 화면도 같이 돌아갑니다."
+      : "진행자가 요이땅!을 누르면, 이 화면도 똑같이 돌아갑니다.";
+    $("modeToggle").textContent = mode === "host" ? "관람자 모드로 보기" : "진행자 모드로 전환";
+    spinBtn.disabled = spinning;
+    $("viewUrl").textContent = location.origin + location.pathname;
+    $("hostUrl").textContent = location.origin + location.pathname + "?host=1";
+  }
+
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    try {
+      const u = new URL(location.href);
+      if (mode === "host") u.searchParams.set("host", "1");
+      else u.searchParams.delete("host");
+      history.replaceState(null, "", u.toString());
+    } catch (e) {}
+
+    renderMode();
+    renderSlots();
+    if (mode === "host") {
+      renderPool();
+      publishState();
+      if (!winner) showIdle();
+      stageHint.textContent = "팀원에게는 진행자 링크가 아닌 관람 링크를 공유하세요.";
+    } else {
+      publishPresence();
+      stageHint.textContent = "";
+      if (!winner) showIdle();
+      setConnState(connected ? "online" : (mqttFailed ? "offline" : "connecting"));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 이벤트                                                              */
+  /* ------------------------------------------------------------------ */
+  spinBtn.addEventListener("click", hostSpin);
+  localSpinBtn.addEventListener("click", localSpin);
+
+  copyBtn.addEventListener("click", async () => {
+    if (!winner) return;
+    const ok = await copyText(winner.text);
+    toastMsg(ok ? "문구를 복사했습니다" : "복사가 막혔습니다. 길게 눌러 복사해 주세요");
+  });
+
+  $("copyViewBtn").addEventListener("click", async () => {
+    const ok = await copyText(location.origin + location.pathname);
+    toastMsg(ok ? "관람 링크를 복사했습니다" : "복사 실패");
+  });
+  $("copyHostBtn").addEventListener("click", async () => {
+    const ok = await copyText(location.origin + location.pathname + "?host=1");
+    toastMsg(ok ? "진행자 링크를 복사했습니다" : "복사 실패");
+  });
+
+  $("fillBtn").addEventListener("click", () => {
+    const pool = POOL.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    slots = pool.slice(0, 5).map((p) => p.text);
+    localStorage.setItem("br_slots", JSON.stringify(slots));
+    renderSlots();
+    draw();
+    publishState();
+    toastMsg("공모 문구에서 5개를 뽑았습니다");
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    slots = DEFAULT_SLOTS.slice();
+    localStorage.setItem("br_slots", JSON.stringify(slots));
+    renderSlots();
+    draw();
+    publishState();
+    toastMsg("기본 5개로 되돌렸습니다");
+  });
+
+  $("modeToggle").addEventListener("click", () => setMode(mode === "host" ? "viewer" : "host"));
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && mode === "host" && !spinning && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      hostSpin();
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 시작                                                                */
+  /* ------------------------------------------------------------------ */
+  try {
+    const saved = localStorage.getItem("br_slots");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length === 5 && parsed.some((v) => v)) slots = parsed;
+    }
+  } catch (e) {}
+
+  renderMode();
+  renderSlots();
+  renderPool();
+  draw();
+  showIdle();
+  initRealtime();
+
+  // 화면 다시 켜졌을 때 관람자 하트비트
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && mode === "viewer") publishPresence();
+  });
+})();
+</script>
+</body>
+</html>
